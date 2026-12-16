@@ -61,4 +61,7 @@ for day, part in sorted(df.groupby('dt')):
         print(f'{day} already saved ({len(part):,} rows)'); continue
     part.to_csv(path, index=False, compression='gzip'); saved.append(day)
     print(f'Saved {path} ({len(part):,} rows)')
+    if os.environ.get('SAVE_PLAIN_CSV'):        # PC backup: also keep an Excel-friendly copy in data/
+        plain = os.path.join(HERE, 'data', f'Grocery_{day}.csv')
+        part.to_csv(plain, index=False, encoding='utf-8-sig'); print('Backup copy', plain)
 flag('true' if saved else 'false')

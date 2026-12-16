@@ -3,12 +3,12 @@ name: Refresh dashboard
 # Reads the "Grocery Extract" tab of the FnV Availability data sheet, saves any new day to
 # data/daily/, rebuilds data.json + index.html, commits them and republishes GitHub Pages on the
 # same link: https://sakthi-kpn.github.io/Grocery_Availability_Dashboard/
-# Runs 8:30 AM, 10:30 AM, 12:30 PM and 3:30 PM IST; a scheduled run with no new day changes nothing.
+# Main path: the office PC saves the day at 11:00 AM IST and pushes it (daily_backup.bat), which
+# triggers this workflow. Backup runs at 11:45 AM and 3:30 PM IST in case the PC was off;
+# a scheduled run with no new day changes nothing.
 on:
   schedule:
-    - cron: '0 3 * * *'
-    - cron: '0 5 * * *'
-    - cron: '0 7 * * *'
+    - cron: '15 6 * * *'
     - cron: '0 10 * * *'
   workflow_dispatch:
   push:
