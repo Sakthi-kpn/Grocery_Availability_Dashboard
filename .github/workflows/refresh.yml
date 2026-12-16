@@ -1,0 +1,53 @@
+name: Refresh dashboard
+
+# Reads the "Grocery Extract" tab of the FnV Availability data sheet, saves any new day to
+# data/daily/, rebuilds data.json + index.html and pushes them. GitHub Pages then republishes
+# https://sakthi-kpn.github.io/Grocery_Availability_Dashboard/ on the same link.
+# Runs 8:30 AM, 10:30 AM, 12:30 PM and 3:30 PM IST; a run with no new day changes nothing.
+on:
+  schedule:
+    - cron: '0 3 * * *'
+    - cron: '0 5 * * *'
+    - cron: '0 7 * * *'
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['data/**', 'config/**', 'build_data.py', 'dashboard_template.html', 'make_dashboard.py']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Fetch Grocery Extract from Google Sheets
+        id: sheet
+        run: python fetch_sheet.py
+
+      - name: Rebuild data.json and index.html
+        run: |
+          python build_data.py data data.json
+          python make_dashboard.py --site
+
+      - name: Push if anything changed
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/daily data.json index.html
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git commit -m "Dashboard refresh $(date -u +%F)"
+          git pull --rebase origin main
+          git push
