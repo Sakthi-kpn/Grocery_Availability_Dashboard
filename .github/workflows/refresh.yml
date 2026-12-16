@@ -48,6 +48,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/daily data.json index.html
           if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          # scheduled runs only publish when a new day arrived (data.json always gets a new timestamp)
+          if [ "${{ github.event_name }}" = "schedule" ] && git diff --cached --quiet -- data/daily; then echo "No new day"; exit 0; fi
           git commit -m "Dashboard refresh $(date -u +%F)"
           git pull --rebase origin main
           git push
