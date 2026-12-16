@@ -1,9 +1,9 @@
 name: Refresh dashboard
 
 # Reads the "Grocery Extract" tab of the FnV Availability data sheet, saves any new day to
-# data/daily/, rebuilds data.json + index.html and pushes them. GitHub Pages then republishes
-# https://sakthi-kpn.github.io/Grocery_Availability_Dashboard/ on the same link.
-# Runs 8:30 AM, 10:30 AM, 12:30 PM and 3:30 PM IST; a run with no new day changes nothing.
+# data/daily/, rebuilds data.json + index.html, commits them and republishes GitHub Pages on the
+# same link: https://sakthi-kpn.github.io/Grocery_Availability_Dashboard/
+# Runs 8:30 AM, 10:30 AM, 12:30 PM and 3:30 PM IST; a scheduled run with no new day changes nothing.
 on:
   schedule:
     - cron: '0 3 * * *'
@@ -13,18 +13,22 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['data/**', 'config/**', 'build_data.py', 'dashboard_template.html', 'make_dashboard.py']
+    paths: ['data/**', 'config/**', 'build_data.py', 'dashboard_template.html', 'make_dashboard.py', 'assets/**', '.github/workflows/refresh.yml']
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
-  group: refresh
+  group: pages
   cancel-in-progress: false
 
 jobs:
-  refresh:
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.push.outputs.publish }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -34,7 +38,6 @@ jobs:
       - run: pip install -r requirements.txt
 
       - name: Fetch Grocery Extract from Google Sheets
-        id: sheet
         run: python fetch_sheet.py
 
       - name: Rebuild data.json and index.html
@@ -42,14 +45,40 @@ jobs:
           python build_data.py data data.json
           python make_dashboard.py --site
 
-      - name: Push if anything changed
+      - name: Commit new data
+        id: push
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/daily data.json index.html
-          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
-          # scheduled runs only publish when a new day arrived (data.json always gets a new timestamp)
-          if [ "${{ github.event_name }}" = "schedule" ] && git diff --cached --quiet -- data/daily; then echo "No new day"; exit 0; fi
+          if [ "${{ github.event_name }}" = "schedule" ] && git diff --cached --quiet -- data/daily; then
+            echo "No new day in the sheet"; echo "publish=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
           git commit -m "Dashboard refresh $(date -u +%F)"
           git pull --rebase origin main
           git push
+
+      - name: Prepare site
+        if: steps.push.outputs.publish == 'true'
+        run: |
+          mkdir -p _site
+          cp index.html data.json _site/
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.push.outputs.publish == 'true'
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
