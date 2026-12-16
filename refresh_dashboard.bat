@@ -16,7 +16,8 @@ if errorlevel 1 (
   )
 )
 if defined GIT (
-  "%GIT%" pull --ff-only origin main >> refresh.log 2>&1
+  rem GitHub is the master copy: take exactly what is on GitHub (your data\*.csv exports are not touched)
+  "%GIT%" fetch origin main >> refresh.log 2>&1 && "%GIT%" reset --hard origin/main >> refresh.log 2>&1
 ) else (
   echo git not found - using the data already in this folder >> refresh.log
 )
