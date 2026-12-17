@@ -2,8 +2,7 @@
 rem Daily 11:00 AM job on the office PC (scheduled by setup_daily_backup.bat).
 rem   1. takes the latest version from GitHub
 rem   2. reads the "Grocery Extract" Google Sheet tab and saves the day as a backup:
-rem        data\Grocery_YYYY-MM-DD.csv          (Excel copy, stays on this PC)
-rem        data\daily\Grocery_YYYY-MM-DD.csv.gz (goes to GitHub)
+rem        data\Grocery_YYYY-MM-DD.csv  (one file per day; also goes to GitHub)
 rem   3. pushes the new day to GitHub - GitHub then rebuilds the online dashboard (same link)
 rem   4. rebuilds Grocery_Availability_Dashboard.html on this PC
 rem Log: backup.log in this folder.
@@ -40,12 +39,11 @@ if defined GIT (
 )
 
 rem ---- 2. save the day from the sheet
-set "SAVE_PLAIN_CSV=1"
 %PY% fetch_sheet.py >> "%LOG%" 2>&1
 
 rem ---- 3. push the new day
 if defined GIT (
-  "%GIT%" add data/daily >> "%LOG%" 2>&1
+  "%GIT%" add data >> "%LOG%" 2>&1
   "%GIT%" diff --cached --quiet
   if errorlevel 1 (
     "%GIT%" -c user.name="Sakthi-kpn" -c user.email="Sakthi-kpn@users.noreply.github.com" commit -m "Daily backup %date%" >> "%LOG%" 2>&1

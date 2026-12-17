@@ -9,8 +9,7 @@ Opens with the KPN logo, then shows the latest day and month to date. Pick any m
 ## Daily backup + refresh (same link)
 - **11:00 AM IST, office PC** – `daily_backup.bat` (schedule it once with `setup_daily_backup.bat`):
   takes the latest from GitHub, reads the "Grocery Extract" tab of the *FnV Availability data* sheet,
-  saves the day as `data/Grocery_YYYY-MM-DD.csv` (Excel copy, stays on the PC) and
-  `data/daily/Grocery_YYYY-MM-DD.csv.gz`, pushes it to GitHub and rebuilds
+  saves the day as `data/Grocery_YYYY-MM-DD.csv` (one file per day), pushes it to GitHub and rebuilds
   `Grocery_Availability_Dashboard.html` locally. If the PC is off at 11, it runs at the next log-on. Log: `backup.log`.
 - **GitHub** – the push starts `.github/workflows/refresh.yml`, which rebuilds `data.json` + `index.html`
   and republishes the link in ~2 minutes. It also runs by itself at 11:45 AM and 3:30 PM IST in case the

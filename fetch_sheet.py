@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Download the "Grocery Extract" tab of the FnV Availability data sheet and save each day it holds
-as data/daily/Grocery_YYYY-MM-DD.csv.gz (only days we don't have yet, or that now have more rows).
+as data/Grocery_YYYY-MM-DD.csv (only days we don't have yet, or that now have more rows).
 
 The sheet must be readable without signing in: in Google Sheets use Share -> General access ->
 "Anyone with the link" (Viewer), or File -> Share -> Publish to web (CSV). To use another link,
@@ -52,16 +52,13 @@ df = df.dropna(subset=['dt'])
 df = df[df['dt'] >= '2020-01-01']
 if df.empty:
     print('No valid dated rows in the sheet'); flag('false'); sys.exit(0)
-os.makedirs(os.path.join(HERE, 'data', 'daily'), exist_ok=True)
+os.makedirs(os.path.join(HERE, 'data'), exist_ok=True)
 
 saved = []
 for day, part in sorted(df.groupby('dt')):
-    path = os.path.join(HERE, 'data', 'daily', f'Grocery_{day}.csv.gz')
+    path = os.path.join(HERE, 'data', f'Grocery_{day}.csv')
     if os.path.exists(path) and len(pd.read_csv(path, usecols=[0], low_memory=False)) >= len(part):
         print(f'{day} already saved ({len(part):,} rows)'); continue
-    part.to_csv(path, index=False, compression='gzip'); saved.append(day)
+    part.to_csv(path, index=False, encoding='utf-8-sig'); saved.append(day)
     print(f'Saved {path} ({len(part):,} rows)')
-    if os.environ.get('SAVE_PLAIN_CSV'):        # PC backup: also keep an Excel-friendly copy in data/
-        plain = os.path.join(HERE, 'data', f'Grocery_{day}.csv')
-        part.to_csv(plain, index=False, encoding='utf-8-sig'); print('Backup copy', plain)
 flag('true' if saved else 'false')

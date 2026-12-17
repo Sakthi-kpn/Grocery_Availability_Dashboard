@@ -1,7 +1,7 @@
 name: Refresh dashboard
 
 # Reads the "Grocery Extract" tab of the FnV Availability data sheet, saves any new day to
-# data/daily/, rebuilds data.json + index.html, commits them and republishes GitHub Pages on the
+# data/Grocery_YYYY-MM-DD.csv, rebuilds data.json + index.html, commits them and republishes GitHub Pages on the
 # same link: https://sakthi-kpn.github.io/Grocery_Availability_Dashboard/
 # Main path: the office PC saves the day at 11:00 AM IST and pushes it (daily_backup.bat), which
 # triggers this workflow. Backup runs at 11:45 AM and 3:30 PM IST in case the PC was off;
@@ -50,8 +50,8 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/daily data.json index.html
-          if [ "${{ github.event_name }}" = "schedule" ] && git diff --cached --quiet -- data/daily; then
+          git add data data.json index.html
+          if [ "${{ github.event_name }}" = "schedule" ] && git diff --cached --quiet -- data; then
             echo "No new day in the sheet"; echo "publish=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           echo "publish=true" >> "$GITHUB_OUTPUT"

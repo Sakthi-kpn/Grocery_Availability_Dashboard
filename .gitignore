@@ -7,6 +7,7 @@ refresh.log
 _site/
 _site_data.json
 /data/*.csv
+!/data/Grocery_[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].csv
 /data/*.xlsx
 Grocery_Availability_Dashboard.html
 Grocery_Availability_Dashboard_15Dec.html
